@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CRM Autos">
+<meta name="theme-color" content="#0d0d0d">
+<title>CRM Autos</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0d;
+    --surface: #1a1a1a;
+    --card: #222;
+    --border: #2e2e2e;
+    --accent: #e8431a;
+    --accent2: #f5a623;
+    --green: #27ae60;
+    --text: #f0ede8;
+    --muted: #777;
+    --input-bg: #1e1e1e;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; overflow:hidden; background:var(--bg); color:var(--text); font-family:'DM Sans',sans-serif; }
+
+/* ── LAYOUT ── */
+#app { display:flex; flex-direction:column; height:100vh; height:100dvh; }
+
+/* ── TOP BAR ── */
+.topbar {
+background:var(–surface);
+border-bottom:2px solid var(–accent);
+padding:14px 20px 12px;
+padding-top: calc(14px + env(safe-area-inset-top, 0px));
+display:flex; align-items:center; justify-content:space-between;
+flex-shrink:0;
+}
+.topbar-title { font-family:‘Bebas Neue’,sans-serif; font-size:22px; letter-spacing:1px; color:var(–text); }
+.topbar-title span { color:var(–accent); }
+.topbar-sub { font-size:11px; color:var(–muted); margin-top:1px; }
+
+/* ── NAV TABS ── */
+.tabs {
+display:flex;
+background:var(–surface);
+border-bottom:1px solid var(–border);
+flex-shrink:0;
+}
+.tab {
+flex:1; padding:11px 4px 10px; text-align:center;
+font-size:10px; font-weight:600; letter-spacing:1px; text-transform:uppercase;
+color:var(–muted); cursor:pointer; border-bottom:2px solid transparent;
+transition:all .2s; user-select:none;
+}
+.tab.active { color:var(–accent); border-bottom-color:var(–accent); }
+.tab-icon { font-size:18px; display:block; margin-bottom:2px; }
+
+/* ── SCREENS ── */
+.screen { display:none; flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+.screen.active { display:flex; flex-direction:column; }
+
+/* ── FORM SCREEN ── */
+.form-wrap { padding:16px 16px calc(16px + var(–safe-bottom)); display:flex; flex-direction:column; gap:14px; }
+
+.field-group { display:flex; flex-direction:column; gap:5px; }
+.field-label {
+font-size:10px; font-weight:600; letter-spacing:1.5px; text-transform:uppercase;
+color:var(–muted);
+}
+.field-label.required::after { content:’ *’; color:var(–accent); }
+
+input[type=text], input[type=tel], input[type=number], select, textarea {
+width:100%; background:var(–input-bg); border:1.5px solid var(–border);
+border-radius:8px; color:var(–text); font-family:‘DM Sans’,sans-serif;
+font-size:15px; padding:12px 14px;
+outline:none; -webkit-appearance:none; appearance:none;
+transition:border-color .15s;
+}
+input:focus, select:focus, textarea:focus { border-color:var(–accent); }
+select { background-image:url(“data:image/svg+xml,%3Csvg xmlns=‘http://www.w3.org/2000/svg’ width=‘12’ height=‘8’ viewBox=‘0 0 12 8’%3E%3Cpath d=‘M1 1l5 5 5-5’ stroke=’%23777’ stroke-width=‘1.5’ fill=‘none’ stroke-linecap=‘round’/%3E%3C/svg%3E”); background-repeat:no-repeat; background-position:right 14px center; padding-right:36px; }
+textarea { resize:none; min-height:80px; line-height:1.5; }
+::placeholder { color:var(–muted); }
+
+.row-2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+
+.save-btn {
+width:100%; padding:16px; border:none; border-radius:10px;
+background:var(–accent); color:#fff;
+font-family:‘Bebas Neue’,sans-serif; font-size:20px; letter-spacing:2px;
+cursor:pointer; transition:all .15s; margin-top:4px;
+display:flex; align-items:center; justify-content:center; gap:8px;
+}
+.save-btn:active { transform:scale(0.97); background:#c73a15; }
+.save-btn:disabled { background:#444; color:#777; }
+.save-btn .spinner {
+width:18px; height:18px; border:2px solid rgba(255,255,255,.3);
+border-top-color:#fff; border-radius:50%;
+animation:spin .7s linear infinite; display:none;
+}
+.save-btn.loading .spinner { display:block; }
+.save-btn.loading .btn-text { display:none; }
+@keyframes spin { to { transform:rotate(360deg); } }
+
+/* ── TOAST ── */
+.toast {
+position:fixed; bottom:calc(80px + var(–safe-bottom)); left:50%; transform:translateX(-50%) translateY(20px);
+background:var(–green); color:#fff; padding:12px 22px; border-radius:50px;
+font-size:13px; font-weight:600; white-space:nowrap;
+opacity:0; transition:all .3s; pointer-events:none; z-index:999;
+}
+.toast.error { background:var(–accent); }
+.toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+/* ── LIST SCREEN ── */
+.list-header { padding:14px 16px 10px; flex-shrink:0; }
+.search-box {
+display:flex; align-items:center; gap:10px;
+background:var(–input-bg); border:1.5px solid var(–border);
+border-radius:10px; padding:10px 14px;
+}
+.search-box input {
+border:none; background:transparent; font-size:14px; flex:1; padding:0;
+}
+.search-icon { color:var(–muted); font-size:16px; flex-shrink:0; }
+
+.prospectos-list { flex:1; overflow-y:auto; padding:0 16px calc(16px + var(–safe-bottom)); display:flex; flex-direction:column; gap:10px; }
+
+.prospect-card {
+background:var(–card); border-radius:10px; padding:14px;
+border-left:3px solid var(–border);
+animation:fadeIn .2s ease;
+}
+.prospect-card.alta { border-left-color:var(–accent); }
+.prospect-card.media { border-left-color:var(–accent2); }
+.prospect-card.baja { border-left-color:#27ae60; }
+@keyframes fadeIn { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:none; } }
+
+.card-top { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px; }
+.card-name { font-weight:600; font-size:15px; }
+.card-status {
+font-size:10px; font-weight:600; padding:3px 8px; border-radius:20px;
+background:#2a2a2a; color:var(–muted); white-space:nowrap; margin-left:8px;
+}
+.card-auto { font-size:13px; color:var(–accent2); margin-bottom:4px; }
+.card-meta { display:flex; gap:10px; flex-wrap:wrap; }
+.card-meta span { font-size:11px; color:var(–muted); }
+.card-meta span strong { color:var(–text); font-weight:500; }
+
+.empty-state {
+flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+gap:10px; color:var(–muted); padding:40px;
+}
+.empty-state .icon { font-size:48px; opacity:.4; }
+.empty-state p { font-size:13px; text-align:center; line-height:1.6; }
+
+.list-loading { flex:1; display:flex; align-items:center; justify-content:center; }
+.list-loading .big-spinner {
+width:32px; height:32px; border:3px solid var(–border);
+border-top-color:var(–accent); border-radius:50%;
+animation:spin .7s linear infinite;
+}
+
+/* ── STATS SCREEN ── */
+.stats-wrap { padding:16px 16px calc(16px + var(–safe-bottom)); display:flex; flex-direction:column; gap:12px; }
+.stats-title { font-family:‘Bebas Neue’,sans-serif; font-size:16px; letter-spacing:1px; color:var(–muted); margin-top:4px; }
+
+.stat-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.stat-card {
+background:var(–card); border-radius:10px; padding:14px;
+display:flex; flex-direction:column; gap:4px;
+}
+.stat-card.full { grid-column:1/-1; }
+.stat-val { font-family:‘Bebas Neue’,sans-serif; font-size:36px; color:var(–accent); line-height:1; }
+.stat-lbl { font-size:11px; color:var(–muted); text-transform:uppercase; letter-spacing:1px; }
+
+.pipeline-list { display:flex; flex-direction:column; gap:6px; }
+.pipe-row {
+display:flex; align-items:center; justify-content:space-between;
+background:var(–card); border-radius:8px; padding:10px 14px;
+}
+.pipe-name { font-size:13px; }
+.pipe-count { font-family:‘Bebas Neue’,sans-serif; font-size:20px; color:var(–accent); }
+
+.refresh-btn {
+display:flex; align-items:center; justify-content:center; gap:6px;
+background:var(–surface); border:1px solid var(–border); border-radius:8px;
+padding:10px; color:var(–muted); font-size:12px; cursor:pointer;
+font-family:‘DM Sans’,sans-serif;
+}
+.refresh-btn:active { background:var(–card); }
+</style>
+
+</head>
+<body>
+<div id="app">
+
+  <!-- TOP BAR -->
+
+  <div class="topbar">
+    <div>
+      <div class="topbar-title">🚗 CRM <span>Autos</span></div>
+      <div class="topbar-sub" id="topbar-sub">Listo</div>
+    </div>
+  </div>
+
+  <!-- TABS -->
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('form')">
+      <span class="tab-icon">⚡</span>Nuevo
+    </div>
+    <div class="tab" onclick="switchTab('list')">
+      <span class="tab-icon">📋</span>Lista
+    </div>
+    <div class="tab" onclick="switchTab('stats')">
+      <span class="tab-icon">📊</span>Resumen
+    </div>
+  </div>
+
+  <!-- ══ FORM SCREEN ══ -->
+
+  <div class="screen active" id="screen-form">
+    <div class="form-wrap">
+
+```
+  <div class="field-group">
+    <label class="field-label required">Nombre y apellido</label>
+    <input type="text" id="f-nombre" placeholder="Ej: María González" autocomplete="off">
+  </div>
+
+  <div class="field-group">
+    <label class="field-label">Teléfono / WhatsApp</label>
+    <input type="tel" id="f-telefono" placeholder="+54 9 11 ....">
+  </div>
+
+  <div class="field-group">
+    <label class="field-label">Canal de origen</label>
+    <select id="f-canal">
+      <option value="">— Seleccioná —</option>
+      <option>Salón</option>
+      <option>MercadoLibre</option>
+      <option>Instagram</option>
+      <option>Facebook</option>
+      <option>Web</option>
+      <option>WhatsApp</option>
+      <option>Referido</option>
+      <option>Otro</option>
+    </select>
+  </div>
+
+  <div class="field-group">
+    <label class="field-label">Auto de interés</label>
+    <input type="text" id="f-auto" placeholder="Ej: Toyota Corolla 2024 0km" autocomplete="off">
+  </div>
+
+  <div class="field-group">
+    <label class="field-label">Vehículo entrega</label>
+    <input type="text" id="f-vehiculo" placeholder="Ej: Amarok Trend 2013" autocomplete="off">
+  </div>
+
+  <div class="row-2">
+    <div class="field-group">
+      <label class="field-label">Valor ($)</label>
+      <input type="text" id="f-valor" placeholder="Ej: 15000">
+    </div>
+    <div class="field-group">
+      <label class="field-label">Financiación</label>
+      <select id="f-financiacion">
+        <option value="">—</option>
+        <option>Aprobado</option>
+        <option>En trámite</option>
+        <option>No</option>
+        <option>A consultar</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="row-2">
+    <div class="field-group">
+      <label class="field-label">Estado</label>
+      <select id="f-estado">
+        <option value="🆕 Nuevo contacto">🆕 Nuevo</option>
+        <option value="📞 Primer contacto">📞 1er contacto</option>
+        <option value="📄 Cotización enviada">📄 Cotización</option>
+        <option value="🤝 Negociando">🤝 Negociando</option>
+        <option value="✅ Cerrado ganado">✅ Ganado</option>
+        <option value="❌ Cerrado perdido">❌ Perdido</option>
+      </select>
+    </div>
+    <div class="field-group">
+      <label class="field-label">Prioridad</label>
+      <select id="f-prioridad">
+        <option value="🔴 Alta">🔴 Alta</option>
+        <option value="🟡 Media" selected>🟡 Media</option>
+        <option value="🟢 Baja">🟢 Baja</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="field-group">
+    <label class="field-label">Notas</label>
+    <textarea id="f-notas" placeholder="Lo importante para recordar antes de llamar..."></textarea>
+  </div>
+
+  <div class="field-group">
+    <label class="field-label">Resultado</label>
+    <select id="f-resultado">
+      <option value="En proceso">En proceso</option>
+      <option>Ganado</option>
+      <option>Perdido - precio</option>
+      <option>Perdido - competencia</option>
+      <option>Perdido - financiación</option>
+      <option>Perdido - no decidió</option>
+    </select>
+  </div>
+
+  <button class="save-btn" id="save-btn" onclick="guardar()">
+    <div class="spinner"></div>
+    <span class="btn-text">💾 &nbsp;GUARDAR PROSPECTO</span>
+  </button>
+
+</div>
+```
+
+  </div>
+
+  <!-- ══ LIST SCREEN ══ -->
+
+  <div class="screen" id="screen-list">
+    <div class="list-header">
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="search-input" placeholder="Buscar nombre, auto, canal..." oninput="filtrarLista()">
+      </div>
+    </div>
+    <div class="prospectos-list" id="prospectos-list">
+      <div class="list-loading"><div class="big-spinner"></div></div>
+    </div>
+  </div>
+
+  <!-- ══ STATS SCREEN ══ -->
+
+  <div class="screen" id="screen-stats">
+    <div class="stats-wrap" id="stats-wrap">
+      <div class="list-loading"><div class="big-spinner"></div></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- TOAST -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = "https://script.google.com/macros/s/AKfycbxYVnYbuoBetQEW9Nwkgezhuiy9iWfbq9PDl8CJwRAFjBBX55FoTVhelQmCG3iF_RLOzQ/exec";
+
+let allProspectos = [];
+let dataLoaded = false;
+
+// ── TABS ──────────────────────────────────────────────────────────────────────
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    t.classList.toggle('active', ['form','list','stats'][i] === tab);
+  });
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + tab).classList.add('active');
+  if ((tab === 'list' || tab === 'stats') && !dataLoaded) cargarDatos();
+}
+
+// ── GUARDAR ───────────────────────────────────────────────────────────────────
+async function guardar() {
+  const nombre = document.getElementById('f-nombre').value.trim();
+  if (!nombre) { showToast('El nombre es obligatorio', true); return; }
+
+  const btn = document.getElementById('save-btn');
+  btn.classList.add('loading');
+  btn.disabled = true;
+  document.getElementById('topbar-sub').textContent = 'Guardando...';
+
+  const payload = {
+    nombre,
+    telefono:        document.getElementById('f-telefono').value,
+    canal:           document.getElementById('f-canal').value,
+    auto:            document.getElementById('f-auto').value,
+    vehiculo_entrega:document.getElementById('f-vehiculo').value,
+    valor:           document.getElementById('f-valor').value,
+    estado:          document.getElementById('f-estado').value,
+    prioridad:       document.getElementById('f-prioridad').value,
+    financiacion:    document.getElementById('f-financiacion').value,
+    notas:           document.getElementById('f-notas').value,
+    resultado:       document.getElementById('f-resultado').value,
+  };
+
+  try {
+    const res = await fetch(API, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+      headers: { 'Content-Type': 'text/plain' }
+    });
+    const json = await res.json();
+    if (json.ok) {
+      showToast('✅ ' + nombre + ' guardado');
+      limpiarForm();
+      dataLoaded = false;
+    } else {
+      showToast('Error al guardar', true);
+    }
+  } catch(e) {
+    showToast('Sin conexión', true);
+  }
+
+  btn.classList.remove('loading');
+  btn.disabled = false;
+  document.getElementById('topbar-sub').textContent = 'Listo';
+}
+
+function limpiarForm() {
+  ['f-nombre','f-telefono','f-auto','f-vehiculo','f-valor','f-notas'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  document.getElementById('f-canal').value = '';
+  document.getElementById('f-estado').value = '🆕 Nuevo contacto';
+  document.getElementById('f-prioridad').value = '🟡 Media';
+  document.getElementById('f-financiacion').value = '';
+  document.getElementById('f-resultado').value = 'En proceso';
+}
+
+// ── CARGAR DATOS ──────────────────────────────────────────────────────────────
+async function cargarDatos() {
+  document.getElementById('topbar-sub').textContent = 'Cargando...';
+  try {
+    const res = await fetch(API);
+    const json = await res.json();
+    if (json.ok) {
+      allProspectos = json.prospectos || [];
+      dataLoaded = true;
+      renderLista(allProspectos);
+      renderStats(allProspectos);
+    }
+  } catch(e) {
+    document.getElementById('prospectos-list').innerHTML =
+      '<div class="empty-state"><div class="icon">📡</div><p>Sin conexión.<br>Verificá tu internet.</p></div>';
+  }
+  document.getElementById('topbar-sub').textContent = allProspectos.length + ' prospectos';
+}
+
+// ── LISTA ─────────────────────────────────────────────────────────────────────
+function filtrarLista() {
+  const q = document.getElementById('search-input').value.toLowerCase();
+  const filtered = allProspectos.filter(p =>
+    Object.values(p).some(v => v.toLowerCase().includes(q))
+  );
+  renderLista(filtered);
+}
+
+function renderLista(list) {
+  const el = document.getElementById('prospectos-list');
+  if (!list.length) {
+    el.innerHTML = '<div class="empty-state"><div class="icon">🔍</div><p>Sin resultados.</p></div>';
+    return;
+  }
+  el.innerHTML = list.map(p => {
+    const prioridad = p['PRIORIDAD'] || '';
+    const prioClass = prioridad.includes('Alta') ? 'alta' : prioridad.includes('Media') ? 'media' : 'baja';
+    const estado = p['ESTADO'] || '';
+    const fecha = p['FECHA CONTACTO'] || '';
+    const canal = p['CANAL ORIGEN'] || '';
+    const tel = p['TELÉFONO'] || '';
+    return `
+      <div class="prospect-card ${prioClass}">
+        <div class="card-top">
+          <div class="card-name">${p['NOMBRE'] || '—'}</div>
+          <div class="card-status">${estado}</div>
+        </div>
+        <div class="card-auto">${p['AUTO DE INTERÉS'] || 'Auto no especificado'}</div>
+        <div class="card-meta">
+          ${tel ? `<span>📱 <strong>${tel}</strong></span>` : ''}
+          ${canal ? `<span>📡 <strong>${canal}</strong></span>` : ''}
+          ${fecha ? `<span>📅 <strong>${fecha.split(' ')[0]}</strong></span>` : ''}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ── STATS ─────────────────────────────────────────────────────────────────────
+function renderStats(list) {
+  const total = list.length;
+  const ganados = list.filter(p => (p['ESTADO']||'').includes('Cerrado ganado') || (p['RESULTADO']||'') === 'Ganado').length;
+  const tasa = total ? Math.round(ganados/total*100) : 0;
+  const altas = list.filter(p => (p['PRIORIDAD']||'').includes('Alta')).length;
+
+  const pipeline = [
+    ['🆕 Nuevo contacto',       list.filter(p=>(p['ESTADO']||'').includes('Nuevo')).length],
+    ['📞 Primer contacto',      list.filter(p=>(p['ESTADO']||'').includes('Primer')).length],
+    ['📄 Cotización enviada',   list.filter(p=>(p['ESTADO']||'').includes('Cotizaci')).length],
+    ['🤝 Negociando',           list.filter(p=>(p['ESTADO']||'').includes('Negociando')).length],
+    ['✅ Cerrado ganado',        ganados],
+    ['❌ Cerrado perdido',       list.filter(p=>(p['ESTADO']||'').includes('perdido')).length],
+  ];
+
+  const canales = {};
+  list.forEach(p => { const c = p['CANAL ORIGEN']||'Otro'; canales[c]=(canales[c]||0)+1; });
+  const topCanal = Object.entries(canales).sort((a,b)=>b[1]-a[1])[0];
+
+  document.getElementById('stats-wrap').innerHTML = `
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-val">${total}</div>
+        <div class="stat-lbl">Total prospectos</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val">${tasa}%</div>
+        <div class="stat-lbl">Tasa de cierre</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" style="color:var(--accent)">${altas}</div>
+        <div class="stat-lbl">🔴 Prioridad Alta</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" style="color:var(--accent2)">${topCanal ? topCanal[0].split(' ')[0] : '—'}</div>
+        <div class="stat-lbl">Mejor canal</div>
+      </div>
+    </div>
+
+    <div class="stats-title">PIPELINE</div>
+    <div class="pipeline-list">
+      ${pipeline.map(([name, count]) => `
+        <div class="pipe-row">
+          <div class="pipe-name">${name}</div>
+          <div class="pipe-count">${count}</div>
+        </div>`).join('')}
+    </div>
+
+    <button class="refresh-btn" onclick="dataLoaded=false; cargarDatos()">
+      🔄 &nbsp;Actualizar datos
+    </button>
+  `;
+}
+
+// ── TOAST ─────────────────────────────────────────────────────────────────────
+function showToast(msg, error=false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (error ? ' error' : '') + ' show';
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+</script>
+
+</body>
+</html>
